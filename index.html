@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>时分秒互动学习</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "微软雅黑", sans-serif;
+        }
+        body {
+            background: #fff9e6;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: #fff9e6;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(90deg, #ff9a9e 0%, #fecfef 100%);
+            padding: 30px 20px;
+            text-align: center;
+        }
+        .header h1 {
+            color: #d63384;
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+        }
+        .header p {
+            color: #495057;
+            font-size: 1rem;
+        }
+        .tab-bar {
+            display: flex;
+            background: linear-gradient(90deg, #ff9a9e 0%, #fecfef 100%);
+            padding: 15px;
+            justify-content: center;
+            gap: 10px;
+        }
+        .tab-btn {
+            padding: 10px 25px;
+            border: none;
+            border-radius: 20px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #fff;
+            color: #d63384;
+            font-weight: bold;
+        }
+        .tab-btn.active {
+            background: #fff;
+            color: #d63384;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            transform: scale(1.05);
+        }
+        .tab-content {
+            display: none;
+            padding: 30px;
+            background: #fff9e6;
+            min-height: 500px;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .menu-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+            padding: 0 20px;
+        }
+        .menu-item {
+            padding: 18px;
+            border-radius: 16px;
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #212529;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+        .menu-item:hover {
+            transform: scale(1.02);
+        }
+        .menu-item.blue { background: #87CEFA; }
+        .menu-item.green { background: #90EE90; }
+        .menu-item.yellow { background: #FFD700; }
+        .content-panel {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        .content-panel.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .concept-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+            padding: 0 20px;
+        }
+        .concept-card {
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+        }
+        .concept-card.pink { background: #ffd6e0; }
+        .concept-card.yellow { background: #fff9cc; }
+        .concept-card.green { background: #d9f2d9; }
+        .concept-card h3 {
+            color: #d63384;
+            margin-bottom: 15px;
+            font-size: 1.8rem;
+            text-align: center;
+        }
+        .concept-card h4 {
+            color: #c2255c;
+            margin-bottom: 10px;
+            font-size: 1.3rem;
+        }
+        .concept-card p, .concept-card li {
+            font-size: 1.2rem;
+            line-height: 1.8;
+            color: #212529;
+        }
+        .concept-card ul {
+            padding-left: 25px;
+        }
+
+        /* ########################### 时钟演示专用放大美化 ########################### */
+        .clock-container {
+            width: 420px;
+            height: 420px;
+            border-radius: 50%;
+            background: #fff;
+            border: 10px solid #e6d7b9;
+            box-shadow: 0 0 20px rgba(0,0,0,0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px;
+        }
+        /* 时间换算的钟表保持原来大小不变 */
+        .animation-clock-container {
+            width: 320px;
+            height: 320px;
+            border-radius: 50%;
+            background: #fff;
+            border: 8px solid #e6d7b9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 5px;
+        }
+
+        #clock-canvas, #hour-minute-canvas, #minute-second-canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: #fff;
+        }
+        .clock-demo-container {
+            display: flex;
+            gap: 30px;
+            align-items: center;
+            padding: 0 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        /* 右边控制面板文字整体放大 */
+        .control-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            background: #f8f3e6;
+            padding: 28px;
+            border-radius: 16px;
+            flex: 1;
+            min-width: 320px;
+            max-width: 420px;
+            font-size: 15px;
+        }
+        .control-row {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .control-row label {
+            font-size: 1.5rem;
+            color: #5a3921;
+            font-weight: bold;
+        }
+        .control-row select {
+            padding: 10px 14px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            font-size: 1.3rem;
+        }
+        .control-row input[type="checkbox"] {
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+        }
+        .mode-buttons, .action-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .mode-btn, .action-btn {
+            flex: 1;
+            min-width: 140px;
+            padding: 18px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.4rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .mode-btn.active {
+            background: #a0522d;
+            color: #fff;
+        }
+        .mode-btn {
+            background: #d2b48c;
+            color: #5a3921;
+        }
+        .action-btn {
+            background: #a0522d;
+            color: #fff;
+        }
+        .action-btn.blue {
+            background: #607d8b;
+        }
+        .time-display {
+            border: 3px dashed #a0522d;
+            border-radius: 10px;
+            padding: 30px 20px;
+            text-align: center;
+            background: #fff;
+            margin-top: 10px;
+        }
+        .time-chinese {
+            font-size: 2.4rem;
+            font-weight: bold;
+            color: #8b4513;
+            margin-bottom: 10px;
+        }
+        .time-digital {
+            font-size: 1.8rem;
+            color: #333;
+        }
+        .target-time-display {
+            border: 2px solid #a0522d;
+            border-radius: 8px;
+            padding: 18px;
+            text-align: center;
+            background: #fff;
+            margin-top: 10px;
+            font-size: 1.6rem;
+            font-weight: bold;
+            color: #5a3921;
+        }
+        .time-btns {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+        .time-btn {
+            flex: 1;
+            padding: 12px;
+            font-size: 16px;
+            border-radius: 8px;
+            border: none;
+            background: #e6d7b9;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .judge-btn {
+            padding: 14px;
+            background: #d2b48c;
+            color: #5a3921;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 6px;
+            width: 100%;
+            font-size: 1.3rem;
+        }
+        .result-text {
+            font-size: 1.4rem;
+            font-weight: bold;
+            margin-top: 6px;
+            text-align: center;
+        }
+
+        /* 以下不变 */
+        .speed-slider-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 10px;
+            width: 100%;
+        }
+        .speed-slider {
+            flex: 1;
+        }
+        .speed-label {
+            font-weight: bold;
+            color: #5a3921;
+            white-space: nowrap;
+        }
+        .convert-animation-card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 30px;
+            margin: 0 20px 30px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            text-align: center;
+        }
+        .animation-clock-wrapper {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        .clock-desc-box {
+            width: fit-content;
+            min-width: unset;
+            border: 2px solid #a0522d;
+            border-radius: 6px;
+            padding: 4px 10px;
+            margin: 8px auto 0;
+            background: #f8f3e6;
+            text-align: left;
+            line-height: 1.4;
+            font-size: 1rem;
+            color: #5a3921;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+        .animation-controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        .control-btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            background: #a0522d;
+            color: #fff;
+            transition: all 0.3s ease;
+        }
+        .control-btn.green {
+            background: #2e7d32;
+        }
+        .control-btn:hover {
+            transform: scale(1.05);
+        }
+        .quiz-setup {
+            background: #e6f3ff;
+            padding: 25px;
+            border-radius: 16px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .quiz-setup label {
+            font-size: 1.2rem;
+            color: #212529;
+            margin-right: 10px;
+        }
+        .quiz-setup select {
+            padding: 8px 15px;
+            border-radius: 8px;
+            border: 2px solid #66ccff;
+            font-size: 1.1rem;
+        }
+        .start-btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 20px;
+            background: #ff9a9e;
+            color: #fff;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-left: 15px;
+            transition: all 0.3s ease;
+        }
+        .start-btn:hover {
+            background: #ff6b6b;
+            transform: scale(1.05);
+        }
+        .quiz-progress {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 12px;
+            background: #e9ecef;
+            border-radius: 6px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        .progress-fill {
+            height: 100%;
+            background: #66ccff;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        .score-info {
+            font-size: 1.5rem;
+            color: #212529;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .quiz-question {
+            background: #e3f2fd;
+            padding: 30px;
+            border-radius: 16px;
+            margin-bottom: 20px;
+        }
+        .quiz-question h3 {
+            color: #1976d2;
+            margin-bottom: 25px;
+            font-size: 1.8rem;
+        }
+        .options {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .option-btn {
+            padding: 20px;
+            border: 2px solid #66ccff;
+            border-radius: 10px;
+            background: #fff;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .option-btn:hover {
+            background: #e3f2fd;
+            border-color: #1976d2;
+        }
+        .option-btn.correct {
+            background: #c8e6c9;
+            border-color: #388e3c;
+            color: #2e7d32;
+            font-weight: bold;
+        }
+        .option-btn.wrong {
+            background: #ffebee;
+            border-color: #d32f2f;
+            color: #d32f2f;
+            font-weight: bold;
+        }
+        .quiz-result {
+            text-align: center;
+            padding: 30px;
+            background: #fff9e6;
+            border-radius: 16px;
+        }
+        .quiz-result h2 {
+            color: #d63384;
+            margin-bottom: 20px;
+            font-size: 2rem;
+        }
+        .restart-btn {
+            padding: 15px 35px;
+            border: none;
+            border-radius: 20px;
+            background: #ff9a9e;
+            color: #fff;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>⏰ 时分秒互动学习</h1>
+        <p>通过互动学习和小练习，掌握时间的基本概念和方法！</p>
+    </div>
+    <div class="tab-bar">
+        <button class="tab-btn active" data-tab="learn">互动学习</button>
+        <button class="tab-btn" data-tab="quiz">练习题</button>
+    </div>
+    <div class="tab-content active" id="learn-tab">
+        <div class="menu-list">
+            <div class="menu-item blue" data-content="time-concept">什么是时间</div>
+            <div class="menu-item yellow" data-content="clock-demo">时钟演示</div>
+            <div class="menu-item green" data-content="time-convert">时间换算规则</div>
+        </div>
+        <div class="content-panel" id="time-concept">
+            <div class="concept-cards">
+                <div class="concept-card pink">
+                    <h3>时（小时）</h3>
+                    <h4>是什么：</h4>
+                    <p>1小时=60分钟，用来表示比较长的时间。</p>
+                    <h4>例子：</h4>
+                    <ul>
+                        <li>上两节课大约1小时。</li>
+                        <li>从家到学校大约半小时。</li>
+                    </ul>
+                </div>
+                <div class="concept-card yellow">
+                    <h3>分（分钟）</h3>
+                    <h4>是什么：</h4>
+                    <p>1分钟=60秒，不长也不短的时间单位。</p>
+                    <h4>例子：</h4>
+                    <ul>
+                        <li>唱一首歌大约1分钟。</li>
+                        <li>刷牙大约用2分钟。</li>
+                    </ul>
+                </div>
+                <div class="concept-card green">
+                    <h3>秒</h3>
+                    <h4>是什么：</h4>
+                    <p>秒是很短的时间单位，数1个数大约就是1秒。</p>
+                    <h4>例子：</h4>
+                    <ul>
+                        <li>眨一下眼睛大约1秒。</li>
+                        <li>拍一下手大约1秒。</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="content-panel active" id="clock-demo">
+            <div class="clock-demo-container">
+                <div class="clock-container">
+                    <canvas id="clock-canvas" width="400" height="400"></canvas>
+                </div>
+                <div class="control-panel">
+                    <div class="control-row">
+                        <label for="difficulty">难度:</label>
+                        <select id="difficulty">
+                            <option value="5">每5分钟</option>
+                            <option value="1">每分钟</option>
+                        </select>
+                        <label style="margin-left:10px;"><input type="checkbox" id="show-second"> 秒针显示</label>
+                    </div>
+                    <div class="mode-buttons">
+                        <button class="mode-btn active" id="read-mode">认时间模式</button>
+                        <button class="mode-btn" id="set-mode">拨时钟模式</button>
+                    </div>
+                    <div class="time-btns" id="read-time-btns">
+                        <button class="time-btn" id="gen-read-full">整时</button>
+                        <button class="time-btn" id="gen-read-half">半时</button>
+                        <button class="time-btn" id="gen-read-irregular">任意时间</button>
+                    </div>
+                    <div id="set-time-controls" style="display:none;">
+                        <div class="time-btns">
+                            <button class="time-btn" id="gen-set-full">整时</button>
+                            <button class="time-btn" id="gen-set-half">半时</button>
+                            <button class="time-btn" id="gen-set-irregular">任意时间</button>
+                        </div>
+                        <div class="target-time-display" id="target-time">目标时间：--:--</div>
+                        <button class="judge-btn" id="check-time">提交判断</button>
+                        <div class="result-text" id="judge-result"></div>
+                    </div>
+                    <div class="action-buttons">
+                        <button class="action-btn" id="random-btn">随机生成</button>
+                        <button class="action-btn blue" id="toggle-time-btn">显示/隐藏</button>
+                    </div>
+                    <div class="time-display" id="time-display">
+                        <div class="time-chinese" id="time-chinese">9时 25分</div>
+                        <div class="time-digital" id="time-digital">9:25</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="content-panel" id="time-convert">
+            <div class="convert-animation-card">
+                <h3>🔍 时间关系动画演示</h3>
+                <div class="animation-clock-wrapper">
+                    <div>
+                        <div class="animation-clock-container">
+                            <canvas id="hour-minute-canvas" width="280" height="280"></canvas>
+                        </div>
+                        <div class="speed-slider-container">
+                            <span class="speed-label">速度</span>
+                            <input type="range" min="1" max="20" value="3" class="speed-slider" id="speed-hm">
+                        </div>
+                        <div class="clock-desc-box">
+                            分针走了1圈=60分钟<br>
+                            时针走了1大格=1小时<br>
+                            1小时=60分钟
+                        </div>
+                    </div>
+                    <div>
+                        <div class="animation-clock-container">
+                            <canvas id="minute-second-canvas" width="280" height="280"></canvas>
+                        </div>
+                        <div class="speed-slider-container">
+                            <span class="speed-label">速度</span>
+                            <input type="range" min="1" max="20" value="1" class="speed-slider" id="speed-ms">
+                        </div>
+                        <div class="clock-desc-box">
+                            秒针走1圈=60秒<br>
+                            分针走1小格=1分钟<br>
+                            1分钟=60秒
+                        </div>
+                    </div>
+                </div>
+                <div class="animation-controls">
+                    <button class="control-btn" id="start-hour-minute">播放时针分针</button>
+                    <button class="control-btn green" id="start-minute-second">播放秒针分针</button>
+                    <button class="control-btn" id="pause-animation">暂停</button>
+                    <button class="control-btn" id="reset-animation">重置</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="tab-content" id="quiz-tab">
+        <div class="quiz-setup" id="quiz-setup">
+            <label for="quiz-count">题目数量：</label>
+            <select id="quiz-count">
+                <option value="10">10题</option>
+                <option value="20">20题</option>
+                <option value="30">30题</option>
+            </select>
+            <button class="start-btn" id="start-quiz">开始练习</button>
+        </div>
+        <div id="quiz-content" style="display:none;">
+            <div class="quiz-progress">
+                <div class="score-info" id="score-info">当前得分：0.0分（答对 0 题）</div>
+                <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+            </div>
+            <div id="quiz-question-container"></div>
+        </div>
+        <div class="quiz-result" id="quiz-result" style="display:none;">
+            <h2>🎉 练习完成！</h2>
+            <p id="final-score" style="font-size:1.5rem;font-weight:bold;color:#d63384;"></p>
+            <button class="restart-btn" id="restart-quiz">再来一次</button>
+        </div>
+    </div>
+</div>
+<script>
+const tabBtns = document.querySelectorAll('.tab-btn');
+const tabContents = document.querySelectorAll('.tab-content');
+tabBtns.forEach(btn=>{
+    btn.addEventListener('click',()=>{
+        tabBtns.forEach(b=>b.classList.remove('active'));
+        tabContents.forEach(c=>c.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab+'-tab').classList.add('active');
+    })
+})
+const menuItems = document.querySelectorAll('.menu-item');
+const contentPanels = document.querySelectorAll('.content-panel');
+document.getElementById('time-concept').classList.add('active');
+menuItems.forEach(item=>{
+    item.addEventListener('click',()=>{
+        contentPanels.forEach(p=>p.classList.remove('active'));
+        document.getElementById(item.dataset.content).classList.add('active');
+    })
+})
+
+const difficultySelect = document.getElementById('difficulty');
+function getMinuteStep(){
+    return parseInt(difficultySelect.value);
+}
+function getRandomMinute(){
+    const step = getMinuteStep();
+    const allMinute = [];
+    for(let m=0;m<60;m+=step){
+        allMinute.push(m);
+    }
+    const randomIndex = Math.floor(Math.random() * allMinute.length);
+    return allMinute[randomIndex];
+}
+
+function drawUniformClock(canvas,h=9,m=25,s=0,showSec=true){
+    const ctx=canvas.getContext('2d');
+    const w=canvas.width,hgt=canvas.height;
+    const r=Math.min(w,hgt)/2,cx=w/2,cy=hgt/2;
+    ctx.clearRect(0,0,w,hgt);
+    ctx.lineWidth=2;ctx.strokeStyle='#333';
+    for(let i=0;i<60;i++){
+        const ang=(i*6-90)*Math.PI/180;
+        const len=i%5===0?20:10;
+        ctx.beginPath();
+        ctx.moveTo(cx+(r-10)*Math.cos(ang),cy+(r-10)*Math.sin(ang));
+        ctx.lineTo(cx+(r-10-len)*Math.cos(ang),cy+(r-10-len)*Math.sin(ang));
+        ctx.stroke();
+    }
+    ctx.font='bold 34px Arial';ctx.fillStyle='#333';ctx.textAlign='center';ctx.textBaseline='middle';
+    for(let i=1;i<=12;i++){
+        const ang=(i*30-90)*Math.PI/180;
+        ctx.fillText(i,cx+(r-50)*Math.cos(ang),cy+(r-50)*Math.sin(ang));
+    }
+    const hang=(h%12*30+m*0.5-90)*Math.PI/180;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+r*0.4*Math.cos(hang),cy+r*0.4*Math.sin(hang));
+    ctx.strokeStyle='#e53935';ctx.lineWidth=8;ctx.lineCap='round';ctx.stroke();
+    const mang=(m*6-90)*Math.PI/180;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+r*0.7*Math.cos(mang),cy+r*0.7*Math.sin(mang));
+    ctx.strokeStyle='#1976d2';ctx.lineWidth=5;ctx.stroke();
+    if(showSec){
+        const sang=(s*6-90)*Math.PI/180;
+        ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+r*0.85*Math.cos(sang),cy+r*0.85*Math.sin(sang));
+        ctx.strokeStyle='#43a047';ctx.lineWidth=2;ctx.stroke();
+    }
+    ctx.beginPath();ctx.arc(cx,cy,8,0,Math.PI*2);ctx.fill();
+}
+const mainCanvas=document.getElementById('clock-canvas');
+const timeChinese=document.getElementById('time-chinese');
+const timeDigital=document.getElementById('time-digital');
+const showSecondCheck=document.getElementById('show-second');
+let currentHour=9,currentMinute=25,currentSecond=0;
+let targetHour=9,targetMinute=25;
+let isTimeHidden=false,currentMode='read',showSecond=true;
+let isDragging=false,dragType='';
+
+function updateMainClock(){
+    drawUniformClock(mainCanvas,currentHour,currentMinute,currentSecond,showSecond);
+    if(!isTimeHidden){
+        timeChinese.textContent=currentHour+'时 '+currentMinute+'分';
+        timeDigital.textContent=currentHour+':'+String(currentMinute).padStart(2,'0');
+    }else{
+        timeChinese.textContent='';timeDigital.textContent='';
+    }
+}
+updateMainClock();
+
+function getEventPos(e){
+    let clientX,clientY;
+    if(e.touches){
+        clientX=e.touches[0].clientX;
+        clientY=e.touches[0].clientY;
+    }else{
+        clientX=e.clientX;
+        clientY=e.clientY;
+    }
+    const rect=mainCanvas.getBoundingClientRect();
+    return {x:clientX-rect.left,y:clientY-rect.top};
+}
+
+mainCanvas.addEventListener('pointerdown',startDrag);
+mainCanvas.addEventListener('mousedown',startDrag);
+mainCanvas.addEventListener('touchstart',function(e){e.preventDefault();startDrag(e);});
+document.addEventListener('pointermove',dragMove);
+document.addEventListener('mousemove',dragMove);
+document.addEventListener('touchmove',function(e){e.preventDefault();dragMove(e);});
+document.addEventListener('pointerup',stopDrag);
+document.addEventListener('mouseup',stopDrag);
+document.addEventListener('touchend',stopDrag);
+document.addEventListener('mouseleave',stopDrag);
+
+function startDrag(e){
+    isDragging=true;
+    const pos=getEventPos(e);
+    const cx=mainCanvas.width/2,cy=mainCanvas.height/2;
+    dragType=Math.hypot(pos.x-cx,pos.y-cy)<mainCanvas.width/4?'hour':'minute';
+    dragMove(e);
+}
+function dragMove(e){
+    if(!isDragging)return;
+    const pos=getEventPos(e);
+    const cx=mainCanvas.width/2,cy=mainCanvas.height/2;
+    let ang=Math.atan2(pos.y-cy,pos.x-cx)*180/Math.PI+90;
+    if(ang<0)ang+=360;
+    if(dragType=='hour'){
+        currentHour=Math.round(ang/30)%12;
+        if(currentHour==0)currentHour=12;
+    }else{
+        currentMinute=Math.round(ang/6)%60;
+    }
+    updateMainClock();
+}
+function stopDrag(){isDragging=false;dragType='';}
+
+showSecondCheck.addEventListener('change',()=>{showSecond=showSecondCheck.checked;updateMainClock();});
+document.getElementById('read-mode').onclick=()=>{
+    currentMode='read';
+    document.getElementById('read-mode').classList.add('active');
+    document.getElementById('set-mode').classList.remove('active');
+    document.getElementById('read-time-btns').style.display='flex';
+    document.getElementById('set-time-controls').style.display='none';
+    isTimeHidden=false;document.getElementById('time-display').style.display='block';
+    updateMainClock();
+}
+document.getElementById('set-mode').onclick=()=>{
+    currentMode='set';
+    document.getElementById('set-mode').classList.add('active');
+    document.getElementById('read-mode').classList.remove('active');
+    document.getElementById('read-time-btns').style.display='none';
+    document.getElementById('set-time-controls').style.display='block';
+    isTimeHidden=true;document.getElementById('time-display').style.display='none';
+    targetHour=currentHour;targetMinute=currentMinute;
+    document.getElementById('judge-result').textContent='';
+    updateMainClock();
+}
+
+document.getElementById('gen-read-full').onclick=()=>{
+    currentHour=Math.floor(Math.random()*12)+1;
+    currentMinute=0;
+    updateMainClock();
+}
+document.getElementById('gen-read-half').onclick=()=>{
+    currentHour=Math.floor(Math.random()*12)+1;
+    currentMinute=30;
+    updateMainClock();
+}
+document.getElementById('gen-read-irregular').onclick=()=>{
+    currentHour=Math.floor(Math.random()*12)+1;
+    currentMinute=getRandomMinute();
+    updateMainClock();
+}
+
+document.getElementById('gen-set-full').onclick=()=>{
+    targetHour=Math.floor(Math.random()*12)+1;
+    targetMinute=0;
+    document.getElementById('target-time').textContent='目标时间：'+targetHour+':00';
+    currentHour=12;currentMinute=0;updateMainClock();
+}
+document.getElementById('gen-set-half').onclick=()=>{
+    targetHour=Math.floor(Math.random()*12)+1;
+    targetMinute=30;
+    document.getElementById('target-time').textContent='目标时间：'+targetHour+':30';
+    currentHour=12;currentMinute=0;updateMainClock();
+}
+document.getElementById('gen-set-irregular').onclick=()=>{
+    targetHour=Math.floor(Math.random()*12)+1;
+    targetMinute=getRandomMinute();
+    document.getElementById('target-time').textContent='目标时间：'+targetHour+':'+String(targetMinute).padStart(2,'0');
+    currentHour=12;currentMinute=0;updateMainClock();
+}
+
+document.getElementById('random-btn').onclick=()=>{
+    if(currentMode=='read'){
+        currentHour=Math.floor(Math.random()*12)+1;
+        currentMinute=getRandomMinute();
+        updateMainClock();
+    }else{
+        targetHour=Math.floor(Math.random()*12)+1;
+        targetMinute=getRandomMinute();
+        document.getElementById('target-time').textContent='目标时间：'+targetHour+':'+String(targetMinute).padStart(2,'0');
+        currentHour=12;currentMinute=0;updateMainClock();
+    }
+}
+
+document.getElementById('toggle-time-btn').onclick=()=>{isTimeHidden=!isTimeHidden;updateMainClock();}
+document.getElementById('check-time').onclick=()=>{
+    if(currentHour==targetHour&&currentMinute==targetMinute){
+        document.getElementById('judge-result').textContent='✅ 正确！';
+        document.getElementById('judge-result').style.color='#27ae60';
+    }else{
+        document.getElementById('judge-result').textContent='❌ 不对，再试试';
+        document.getElementById('judge-result').style.color='#e74c3c';
+    }
+}
+const hmCanvas=document.getElementById('hour-minute-canvas');
+const msCanvas=document.getElementById('minute-second-canvas');
+let speedHM=3,speedMS=1;
+document.getElementById('speed-hm').addEventListener('input',e=>{speedHM=parseInt(e.target.value);});
+document.getElementById('speed-ms').addEventListener('input',e=>{speedMS=parseInt(e.target.value);});
+let hmAni=null,msAni=null;
+let hmh=12,hmm=0,msm=0,mss=0;
+function drawHm(){drawUniformClock(hmCanvas,hmh,hmm,0,false);}
+function drawMs(){drawUniformClock(msCanvas,12,msm,mss,true);}
+document.getElementById('start-hour-minute').onclick=()=>{
+    cancelAnimationFrame(hmAni);let f=0;
+    function run(){f++;if(f%(21-speedHM)===0){hmm++;if(hmm>=60){hmm=0;hmh=hmh%12+1;}}drawHm();hmAni=requestAnimationFrame(run);}
+    run();
+}
+document.getElementById('start-minute-second').onclick=()=>{
+    cancelAnimationFrame(msAni);let last=Date.now();
+    function run(){
+        const now=Date.now();
+        if(now-last>=1000/speedMS){
+            mss++;if(mss>=60){mss=0;msm++;}last=now;drawMs();
+        }
+        msAni=requestAnimationFrame(run);
+    }
+    run();
+}
+document.getElementById('pause-animation').onclick=()=>{cancelAnimationFrame(hmAni);cancelAnimationFrame(msAni);}
+document.getElementById('reset-animation').onclick=()=>{
+    cancelAnimationFrame(hmAni);cancelAnimationFrame(msAni);
+    hmh=12;hmm=0;msm=0;mss=0;drawHm();drawMs();
+}
+drawHm();drawMs();
+const quizQuestions = [
+    {question:"1小时等于多少分钟？",options:["30","60","100","120"],answer:1},
+    {question:"1分钟等于多少秒？",options:["30","50","60","100"],answer:2},
+    {question:"眨一下眼睛大约用？",options:["1小时","1分钟","1秒","10秒"],answer:2},
+    {question:"2小时等于多少分钟？",options:["60","120","180","240"],answer:1},
+    {question:"120分钟等于几小时？",options:["1","2","3","4"],answer:1},
+    {question:"跑50米用什么单位？",options:["秒","分钟","小时","天"],answer:0},
+    {question:"一节课大约是？",options:["10分钟","20分钟","40分钟","2小时"],answer:2},
+    {question:"3分钟等于多少秒？",options:["60","120","180","240"],answer:2},
+    {question:"唱一首歌大约用？",options:["3秒","3分钟","3小时","3天"],answer:1},
+    {question:"刷牙大约需要？",options:["2秒","2分钟","2小时","2天"],answer:1},
+    {question:"半小时是多少分钟？",options:["15","30","45","60"],answer:1},
+    {question:"180秒等于几分钟？",options:["1","2","3","4"],answer:2},
+    {question:"秒针走1小格是？",options:["1秒","1分钟","1小时","5秒"],answer:0},
+    {question:"分针走1小格是？",options:["1秒","1分钟","1小时","5分钟"],answer:1},
+    {question:"时针走1大格是？",options:["1秒","1分钟","1小时","5小时"],answer:2},
+    {question:"分针走1大格是？",options:["1分钟","5分钟","10分钟","15分钟"],answer:1},
+    {question:"时针指向3，分针12是？",options:["3时","12时","3分","12分"],answer:0},
+    {question:"时针7-8之间，分针6是？",options:["7时","8时","7时半","8时半"],answer:2},
+    {question:"1分钟可以？",options:["跑1000米","看动画","拍几十下手","睡觉"],answer:2},
+    {question:"一天在校大约？",options:["6小时","6分钟","6秒","60秒"],answer:0},
+    {question:"分针12，时针12是？",options:["6时","12时","12分","0分"],answer:1},
+    {question:"1小时有几个半小时？",options:["1","2","3","4"],answer:1},
+    {question:"2分钟等于多少秒？",options:["60","120","180","200"],answer:1},
+    {question:"60秒等于几分钟？",options:["1","2","3","4"],answer:0},
+    {question:"吃早饭大约？",options:["10秒","10分钟","10小时","100小时"],answer:1},
+    {question:"秒针一圈是多少秒？",options:["10","30","60","100"],answer:2},
+    {question:"分针一圈是多少分钟？",options:["10","30","60","100"],answer:2},
+    {question:"时针一圈是多少小时？",options:["6","12","24","60"],answer:1},
+    {question:"30分钟也叫？",options:["一刻","半小时","一小时","一秒"],answer:1},
+    {question:"15分钟也叫？",options:["一刻","半小时","一小时","一秒"],answer:0},
+    {question:"9:00到9:10经过？",options:["10秒","10分钟","10小时","60分钟"],answer:1},
+    {question:"2:30到3:00经过？",options:["30秒","30分钟","3小时","60分钟"],answer:1},
+    {question:"时针在10-11之间是？",options:["10时","11时","10分","11分"],answer:0},
+    {question:"分针指向3是几分？",options:["3","15","30","45"],answer:1},
+    {question:"分针指向6是几分？",options:["6","12","30","60"],answer:2},
+    {question:"分针指向9是几分？",options:["9","18","45","50"],answer:2},
+    {question:"1小时比1分钟？",options:["短","长","一样","不一定"],answer:1},
+    {question:"1分钟比1秒？",options:["短","长","一样","不一定"],answer:1},
+    {question:"晚上睡觉大约？",options:["8小时","8分钟","8秒","80秒"],answer:0},
+    {question:"系红领巾大约？",options:["20秒","20分钟","20小时","200分钟"],answer:0},
+    {question:"一节课加课间大约1小时？",options:["对","不对"],answer:0},
+    {question:"谁跑得最快？",options:["秒针","时针","一样","不一定"],answer:0},
+    {question:"起床大约用？",options:["5分钟","5小时","5秒","50小时"],answer:0},
+    {question:"写名字大约用？",options:["3秒","3分钟","3小时","30分钟"],answer:0},
+    {question:"分针12是整时吗？",options:["是","不是"],answer:0},
+    {question:"一天有多少小时？",options:["12","24","60","100"],answer:1}
+];
+let currentQuiz=[],cur=0,score=0,total=10;
+const qs=document.getElementById('quiz-setup');
+const qc=document.getElementById('quiz-content');
+const qr=document.getElementById('quiz-result');
+const qbox=document.getElementById('quiz-question-container');
+const pf=document.getElementById('progress-fill');
+const si=document.getElementById('score-info');
+const fs=document.getElementById('final-score');
+document.getElementById('start-quiz').onclick=()=>{
+    total=parseInt(document.getElementById('quiz-count').value);
+    currentQuiz=[...quizQuestions].sort(()=>Math.random()-0.5).slice(0,total);
+    cur=0;score=0;qs.style.display='none';qc.style.display='block';qr.style.display='none';showQ();
+}
+function showQ(){
+    if(cur>=currentQuiz.length){showR();return;}
+    const q=currentQuiz[cur];
+    pf.style.width=(cur/total*100)+'%';
+    si.textContent=`当前得分：${(score/(cur||1)*100).toFixed(1)}分（答对 ${score} 题）`;
+    let html=`<div class="quiz-question"><h3>${cur+1}. ${q.question}</h3><div class="options">`;
+    q.options.forEach((o,i)=>{html+=`<button class="option-btn" data-i="${i}">${o}</button>`;});
+    html+='</div></div>';qbox.innerHTML=html;
+    document.querySelectorAll('.option-btn').forEach(b=>{
+        b.onclick=()=>{
+            document.querySelectorAll('.option-btn').forEach(x=>x.disabled=true);
+            if(b.dataset.i==q.answer){score++;b.classList.add('correct');}
+            else{b.classList.add('wrong');document.querySelector(`.option-btn[data-i="${q.answer}"]`).classList.add('correct');}
+            setTimeout(()=>{cur++;showQ();},1400);
+        }
+    })
+}
+function showR(){
+    qc.style.display='none';qr.style.display='block';
+    fs.textContent=`最终得分：${(score/total*100).toFixed(1)}分（答对 ${score}/${total} 题）`;
+}
+document.getElementById('restart-quiz').onclick=()=>{qs.style.display='block';qr.style.display='none';pf.style.width='0%';}
+</script>
+</body>
+</html>
